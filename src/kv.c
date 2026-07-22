@@ -10,7 +10,16 @@ kv_t *kv_init(size_t capacity) {
     table->count = 0;
 
     table->entries = calloc(sizeof(kv_entry_t), capacity);
-    if (table->entries == NULL) return NULL;
+    if (table->entries == NULL) {
+        free(table); // avoid leaking table if entries malloc fails
+        return NULL;
+    }
 
     return table;
+}
+
+void kv_free(kv_t *db) {
+    free(db->entries);
+    free(db);
+    return;
 }
