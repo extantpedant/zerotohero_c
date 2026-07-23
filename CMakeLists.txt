@@ -4,6 +4,7 @@ project(ZeroToHeroC)
 
 #creates the cmake_files.json
 set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
+set(CMAKE_C_FLAGS "-std=c23 -Wall -O2")
 
 add_executable(test src/main.c)
 
