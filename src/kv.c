@@ -47,6 +47,8 @@ int kv_put(kv_t *db, char *key, char *value){
     if ( db == nullptr || key == nullptr || value == nullptr ) return -1;
     size_t idx = hash(key, db->capacity);
 
+    size_t tombstone_idx = -1;
+
     // collisions handled by bumping down array
     // deletions handled by tombstoning
     for (int i = 0; i < db->capacity - 1; i++) {
@@ -54,7 +56,7 @@ int kv_put(kv_t *db, char *key, char *value){
         kv_entry_t *entry = &db->entries[real_idx];
 
         //if key is already set, update it
-        if (nullptr != entry->key && TOMBSTONE != entry->key && !strcmp(entry->key, key))  {
+        if (nullptr != entry->key && (void*)TOMBSTONE != entry->key && !strcmp(entry->key, key))  {
             char *newval = strdup(value);
             if (nullptr == newval) return -1;
             entry->value = newval;
@@ -62,8 +64,8 @@ int kv_put(kv_t *db, char *key, char *value){
             return real_idx;
         }
 
-        //slot is empty or tombstone
-        if (nullptr == entry->key || TOMBSTONE == entry->key) {
+        //slot is empty
+        if (nullptr == entry->key ) {
             char *newval = strdup(value);
             if (nullptr == newval ) return -1;
             char *newkey = strdup(key);
@@ -75,8 +77,27 @@ int kv_put(kv_t *db, char *key, char *value){
             
             return real_idx;
         }
-
+        //slot is tombstoned. note the index and continue looking for matches
+        if ((void*)TOMBSTONE == entry->key) {
+            tombstone_idx = real_idx;
+            continue;
+        }
     }
+    // found tombstoned entry and no other matching entries
+    if (-1 != tombstone_idx) {
+        kv_entry_t *entry = &db->entries[tombstone_idx];
+        char *newval = strdup(value);
+        if (nullptr == newval ) return -1;
+        char *newkey = strdup(key);
+        if (nullptr == newkey) return -1;
+
+        entry->key = newkey;
+        entry->value = newval;
+        db->count++;
+            
+        return tombstone_idx;
+    }
+
     // db is full
     return -2;
 
